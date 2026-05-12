@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Cyber School TimeTable</title>
+
+<style>
+
+body{
+    margin:0;
+    padding:0;
+    background:#020617;
+    font-family:Arial,sans-serif;
+    color:white;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    overflow:hidden;
+}
+
+/* 背景エフェクト */
+
+body::before{
+    content:"";
+    position:absolute;
+    width:700px;
+    height:700px;
+    background:radial-gradient(circle,#0ea5e944,transparent);
+    filter:blur(100px);
+    z-index:-1;
+}
+
+/* メイン */
+
+.container{
+    width:380px;
+    background:rgba(15,23,42,0.95);
+    border:1px solid #38bdf8;
+    border-radius:30px;
+    padding:20px;
+    box-shadow:
+        0 0 20px #0ea5e9,
+        0 0 50px rgba(14,165,233,0.3);
+}
+
+/* タイトル */
+
+.title{
+    text-align:center;
+    font-size:30px;
+    font-weight:bold;
+    color:#38bdf8;
+    text-shadow:0 0 10px #38bdf8;
+    margin-bottom:20px;
+}
+
+/* 曜日選択 */
+
+select{
+    width:100%;
+    padding:14px;
+    border:none;
+    border-radius:15px;
+    background:#111827;
+    color:#38bdf8;
+    margin-bottom:20px;
+    font-size:16px;
+    outline:none;
+}
+
+/* 授業カード */
+
+.subject{
+    background:#111827;
+    border:1px solid #0ea5e9;
+    border-radius:18px;
+    padding:15px;
+    margin-bottom:12px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    transition:0.2s;
+}
+
+.subject:hover{
+    transform:scale(1.03);
+    box-shadow:
+        0 0 15px #38bdf8,
+        0 0 30px rgba(56,189,248,0.4);
+}
+
+.period{
+    color:#38bdf8;
+    font-weight:bold;
+}
+
+/* 次の授業 */
+
+.next{
+    margin-top:20px;
+    background:linear-gradient(135deg,#0ea5e9,#2563eb);
+    padding:18px;
+    border-radius:20px;
+    text-align:center;
+    font-size:22px;
+    font-weight:bold;
+    box-shadow:
+        0 0 15px #38bdf8,
+        0 0 30px rgba(59,130,246,0.5);
+}
+
+/* ボタン */
+
+button{
+    width:100%;
+    margin-top:15px;
+    padding:14px;
+    border:none;
+    border-radius:18px;
+    background:#0ea5e9;
+    color:white;
+    font-size:16px;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+button:hover{
+    background:#38bdf8;
+    transform:scale(1.03);
+}
+
+/* フッター */
+
+.footer{
+    margin-top:15px;
+    text-align:center;
+    color:#64748b;
+    font-size:12px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="title">
+⚡ CYBER SCHOOL
+</div>
+
+<select id="daySelect">
+
+<option value="monday">月曜日</option>
+<option value="tuesday">火曜日</option>
+<option value="wednesday">水曜日</option>
+<option value="thursday">木曜日</option>
+<option value="friday">金曜日</option>
+<option value="saturday">土曜日</option>
+
+</select>
+
+<div id="schedule"></div>
+
+<div class="next" id="nextClass">
+⚡ 次の授業
+</div>
+
+<button onclick="editSchedule()">
+✏️ 時間割編集
+</button>
+
+<button onclick="enableNotifications()">
+🔔 通知ON
+</button>
+
+<div class="footer">
+Cyber TimeTable v5.0
+</div>
+
+</div>
+
+<script>
+
+/* 時間割データ */
+
+const schedules = {
+
+    monday:[
+        ["1限","数学","08:30"],
+        ["2限","英語","09:30"],
+        ["3限","理科","10:30"],
+        ["4限","体育","11:30"],
+        ["5限","社会","13:00"],
+        ["6限","技術","14:00"]
+    ],
+
+    tuesday:[
+        ["1限","国語","08:30"],
+        ["2限","社会","09:30"],
+        ["3限","英語","10:30"],
+        ["4限","美術","11:30"],
+        ["5限","数学","13:00"],
+        ["6限","家庭科","14:00"]
+    ],
+
+    wednesday:[
+        ["1限","数学","08:30"],
+        ["2限","技術","09:30"],
+        ["3限","理科","10:30"],
+        ["4限","音楽","11:30"],
+        ["5限","英語","13:00"],
+        ["6限","体育","14:00"]
+    ],
+
+    thursday:[
+        ["1限","英語","08:30"],
+        ["2限","体育","09:30"],
+        ["3限","社会","10:30"],
+        ["4限","国語","11:30"],
+        ["5限","理科","13:00"],
+        ["6限","数学","14:00"]
+    ],
+
+    friday:[
+        ["1限","理科","08:30"],
+        ["2限","数学","09:30"],
+        ["3限","家庭科","10:30"],
+        ["4限","自由","11:30"],
+        ["5限","社会","13:00"],
+        ["6限","英語","14:00"]
+    ],
+
+    saturday:[
+        ["1限","国語","08:30"],
+        ["2限","数学","09:30"],
+        ["3限","理科","10:30"],
+        ["4限","体育","11:30"],
+        ["5限","社会","13:00"],
+        ["6限","ホームルーム","14:00"]
+    ]
+};
+
+const scheduleDiv =
+    document.getElementById("schedule");
+
+const nextClass =
+    document.getElementById("nextClass");
+
+/* 保存 */
+
+function saveSchedules(){
+
+    localStorage.setItem(
+        "cyberSchedules",
+        JSON.stringify(schedules)
+    );
+}
+
+/* 読み込み */
+
+function loadSchedules(){
+
+    const saved =
+        localStorage.getItem("cyberSchedules");
+
+    if(saved){
+
+        const parsed = JSON.parse(saved);
+
+        Object.keys(parsed).forEach(day=>{
+
+            schedules[day] = parsed[day];
+        });
+    }
+}
+
+/* 表示 */
+
+function renderSchedule(day){
+
+    scheduleDiv.innerHTML = "";
+
+    schedules[day].forEach((item)=>{
+
+        const div =
+            document.createElement("div");
+
+        div.className = "subject";
+
+        div.innerHTML = `
+            <span class="period">${item[0]}</span>
+            <span>${item[1]}</span>
+            <span>${item[2]}</span>
+        `;
+
+        scheduleDiv.appendChild(div);
+    });
+
+    nextClass.innerHTML =
+        `⚡ 次の授業: ${schedules[day][0][1]}`;
+}
+
+/* 初期化 */
+
+loadSchedules();
+
+renderSchedule("monday");
+
+/* 曜日変更 */
+
+document
+.getElementById("daySelect")
+.addEventListener("change",(e)=>{
+
+    renderSchedule(e.target.value);
+});
+
+/* 編集 */
+
+function editSchedule(){
+
+    const day =
+        document.getElementById("daySelect").value;
+
+    const action = prompt(
+`操作を選んでね
+
+1 = 編集
+2 = 追加
+3 = 削除`
+    );
+
+    /* 編集 */
+
+    if(action == "1"){
+
+        const period =
+            prompt("何限を編集する？");
+
+        const subject =
+            prompt("新しい教科");
+
+        const time =
+            prompt("時間 例 08:30");
+
+        if(period && subject && time){
+
+            schedules[day][period-1] = [
+                `${period}限`,
+                subject,
+                time
+            ];
+
+            renderSchedule(day);
+
+            saveSchedules();
+        }
+    }
+
+    /* 追加 */
+
+    else if(action == "2"){
+
+        const newPeriod =
+            schedules[day].length + 1;
+
+        const subject =
+            prompt("追加する教科");
+
+        const time =
+            prompt("時間 例 15:00");
+
+        schedules[day].push([
+            `${newPeriod}限`,
+            subject,
+            time
+        ]);
+
+        renderSchedule(day);
+
+        saveSchedules();
+    }
+
+    /* 削除 */
+
+    else if(action == "3"){
+
+        const period =
+            prompt("何限を削除する？");
+
+        schedules[day].splice(period-1,1);
+
+        schedules[day].forEach((item,index)=>{
+
+            item[0] = `${index+1}限`;
+        });
+
+        renderSchedule(day);
+
+        saveSchedules();
+    }
+}
+
+/* 通知 */
+
+function enableNotifications(){
+
+    if(Notification.permission !== "granted"){
+
+        Notification.requestPermission();
+    }
+
+    alert("🔔 通知を有効化！");
+}
+
+function checkNotifications(){
+
+    const now = new Date();
+
+    const currentTime =
+        String(now.getHours()).padStart(2,"0")
+        + ":" +
+        String(now.getMinutes()).padStart(2,"0");
+
+    const dayMap = [
+        "sunday",
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday"
+    ];
+
+    const today = dayMap[now.getDay()];
+
+    if(!schedules[today]) return;
+
+    schedules[today].forEach((item)=>{
+
+        const [h,m] = item[2].split(":");
+
+        let notifyMinute = parseInt(m)-5;
+        let notifyHour = parseInt(h);
+
+        if(notifyMinute < 0){
+
+            notifyMinute = 55;
+            notifyHour--;
+        }
+
+        const notifyTime =
+            String(notifyHour).padStart(2,"0")
+            + ":" +
+            String(notifyMinute).padStart(2,"0");
+
+        if(currentTime === notifyTime){
+
+            if(Notification.permission === "granted"){
+
+                new Notification("📚 次の授業",{
+
+                    body:`5分後に ${item[1]}！`
+                });
+            }
+        }
+    });
+}
+
+setInterval(checkNotifications,60000);
+
+</script>
+
+</body>
+</html>
